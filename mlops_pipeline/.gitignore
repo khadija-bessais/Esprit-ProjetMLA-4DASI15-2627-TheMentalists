@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+wdbc.csv
+reports/
+artifacts/
+mlflow.db
+mlruns/
+mlartifacts/
+.pytest_cache/
