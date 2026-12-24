@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 110
+exclude = venv,mlruns
+# matplotlib.use() doit précéder les autres imports
+per-file-ignores = model_pipeline.py:E402
