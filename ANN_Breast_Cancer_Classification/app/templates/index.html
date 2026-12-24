@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1 class="reveal">Analyser un patient</h1>
+    {% if result %}
+    <div class="result tilt reveal {{ result.zone }}">
+      <h2>{{ result.label }}</h2>
+      <p class="figure"><strong aria-hidden="true" data-count="{{ result.probability * 100 }}">{{ result.probability|pct }}</strong><span class="sr">{{ result.probability|pct }}</span> <span>probabilité de malignité estimée</span></p>
+      <div class="gauge" role="img" aria-label="Probabilité {{ result.probability|pct }}, seuil bas {{ low|pct }}, seuil haut {{ high|pct }}">
+        <span class="z b" style="width: {{ low * 100 }}%"></span>
+        <span class="z u" style="width: {{ (high - low) * 100 }}%"></span>
+        <span class="z m" style="width: {{ (1 - high) * 100 }}%"></span>
+        <span class="track" style="--to: {{ result.probability * 100 }}%"><span class="mark"></span></span>
+      </div>
+      <p class="legend">Bénin sous {{ low|pct }} · Incertain · Malin à partir de {{ high|pct }}</p>
+      <p>{{ zones[result.zone].text }}</p>
+      <p id="stale" class="stale" role="status" hidden>Valeurs modifiées : relancez l'analyse.</p>
+    </div>
+    {% else %}
+    <p class="lead reveal">Saisissez les 30 mesures des noyaux cellulaires issues de la ponction à l'aiguille fine.</p>
+    {% if errors %}
+    <div class="notice error reveal" role="alert">{{ errors|length }} valeur(s) à corriger. <a href="#{{ (errors|list)[0] }}">Aller à la première</a></div>
+    {% elif example %}
+    <div class="notice reveal">Patient n° {{ example.index }} du jeu WDBC, diagnostic réel : {{ 'malin' if example.diagnosis == 'M' else 'bénin' }}. Ce patient a servi à entraîner le modèle.</div>
+    {% endif %}
+    {% endif %}
+    <p class="examples-title reveal" id="ex">Remplir avec un exemple</p>
+    <div class="examples reveal" role="group" aria-labelledby="ex">
+      {% for key, text in [('benign', 'Bénin'), ('uncertain', 'Incertain'), ('malignant', 'Malin')] %}
+      <a class="example tilt {{ key }}" href="{{ url_for('index', exemple=key) }}">{{ text }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <figure class="cell reveal">
+    <canvas id="cell"{% if result %} data-zone="{{ result.zone }}"{% endif %} role="img" aria-label="Illustration 3D d'une cellule dont la forme suit les mesures saisies"></canvas>
+    <figcaption>Le noyau suit la taille, la concavité, la symétrie et la texture saisies. Faites-le glisser pour le tourner. Illustration, pas une image médicale.</figcaption>
+  </figure>
+</section>
+
+{% if warnings %}
+<div class="notice warn reveal"><strong>Résultat moins fiable</strong>
+  <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if explanation %}
+<section class="card why reveal">
+  <h2>Pourquoi ce résultat ?</h2>
+  <p>Le calcul part de {{ explanation.reference|pct }}, la probabilité moyenne de 100 patients de référence. Chaque mesure ajoute ou retire ensuite des points.</p>
+  <table class="reasons">
+    <thead><tr><th scope="col">Mesure</th><th scope="col" class="num">Valeur</th><th scope="col" class="num">Points</th><th scope="col"><span class="side">← vers bénin</span><span class="side">vers malin →</span></th></tr></thead>
+    <tbody>
+    {% for r in explanation.reasons %}
+      <tr>
+        <td>{{ r.label }}</td>
+        <td class="num">{{ '%g'|format(r.value) }}</td>
+        <td class="num">{{ r.contribution|points }}</td>
+        <td><div class="bar-cell" aria-hidden="true"><span class="{{ 'up' if r.contribution > 0 else 'down' }}" style="--i: {{ loop.index0 }}; width: {{ (r.contribution|abs / explanation.scale * 50)|round(1) }}%"></span></div></td>
+      </tr>
+    {% endfor %}
+      <tr class="rest"><td>Les {{ 30 - explanation.reasons|length }} autres mesures</td><td></td><td class="num">{{ explanation.others|points }}</td><td></td></tr>
+      <tr class="total"><td>Probabilité obtenue</td><td></td><td class="num">{{ result.probability|pct }}</td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="legend">Ces points décrivent le calcul du modèle, pas une cause médicale. Plusieurs mesures sont liées entre elles (rayon, périmètre, aire) et se partagent leur effet.</p>
+</section>
+{% endif %}
+
+<form method="post" action="{{ url_for('predict_form') }}" novalidate>
+  <div class="card table-card">
+  <table class="inputs">
+    <thead><tr><th scope="col">Mesure</th>{% for _, g in groups %}<th scope="col">{{ g }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for key, label in measures %}
+      <tr class="reveal">
+        <th scope="row">{{ label }}</th>
+        {% for g, _ in groups %}{% set n = key ~ g %}
+        <td>
+          <input id="{{ n }}" name="{{ n }}" inputmode="decimal" autocomplete="off" aria-label="{{ labels[n] }}" value="{{ form.get(n, '') }}" data-min="{{ ranges[n].min }}" data-max="{{ ranges[n].max }}" data-median="{{ ranges[n].median }}" aria-describedby="{% if n in errors %}e-{{ n }} {% endif %}r-{{ n }}"{% if n in errors %} aria-invalid="true"{% endif %}>
+          <i class="range" aria-hidden="true"></i>
+          {% if n in errors %}<small class="err" id="e-{{ n }}">{{ errors[n] }}</small>{% endif %}
+          <small id="r-{{ n }}">{{ '%g'|format(ranges[n].min) }} à {{ '%g'|format(ranges[n].max) }}</small>
+        </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions">
+    <div class="filled"><span id="filled">30 mesures à saisir</span><div class="filled-track" aria-hidden="true"><div id="filled-bar"></div></div></div>
+    <a href="{{ url_for('index') }}">Effacer</a>
+    <button type="submit" data-busy>Analyser</button>
+  </div>
+</form>
+{% endblock %}

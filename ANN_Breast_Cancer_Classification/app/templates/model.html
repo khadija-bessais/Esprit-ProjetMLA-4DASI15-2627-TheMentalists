@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Le modèle{% endblock %}
+{% block content %}
+<h1 class="reveal">Le modèle</h1>
+<p class="lead reveal">Un réseau de neurones à une couche cachée, entraîné sur {{ meta.n_samples }} patients du jeu Breast Cancer Wisconsin (Diagnostic).</p>
+<h2 class="reveal">Performances en validation croisée</h2>
+<p>Moyenne et écart-type sur 25 tests, avec un seuil unique de 50 %.</p>
+<ul class="metrics">
+  {% for key, label in [('Accuracy', 'Exactitude'), ('Recall', 'Sensibilité (cancers détectés)'), ('Specificity', 'Spécificité (bénins reconnus)'), ('Precision', 'Précision'), ('F1', 'Score F1'), ('ROC-AUC', 'Aire sous la courbe ROC')] %}
+  <li class="card tilt reveal">
+    <span>{{ label }}</span>
+    <strong aria-hidden="true" data-count="{{ meta.cv_metrics[key].mean * 100 }}">{{ meta.cv_metrics[key].mean|pct }}</strong><span class="sr">{{ meta.cv_metrics[key].mean|pct }}</span>
+    <small>écart-type {{ meta.cv_metrics[key].std|pct }}</small>
+  </li>
+  {% endfor %}
+</ul>
+<h2 class="reveal">Trois zones de décision</h2>
+<ul class="counts zones">
+  <li class="card tilt reveal benign"><strong>Sous {{ low|pct }}</strong> Probablement bénin.</li>
+  <li class="card tilt reveal uncertain"><strong>De {{ low|pct }} à {{ high|pct }}</strong> Incertain, à soumettre à un clinicien.</li>
+  <li class="card tilt reveal malignant"><strong>À partir de {{ high|pct }}</strong> Probablement malin.</li>
+</ul>
+<h2 class="reveal">Traçabilité</h2>
+<ul class="card list reveal">
+  <li>Version du modèle : <code>{{ version }}</code>, vérifiée à chaque démarrage.</li>
+  <li>scikit-learn {{ meta.versions['scikit-learn'] }}, graine aléatoire {{ meta.random_state }}.</li>
+  <li>Chaque analyse est inscrite dans le <a href="{{ url_for('journal') }}">journal</a> : date, résultat et version du modèle.</li>
+</ul>
+<h2 class="reveal">Limites</h2>
+<ul class="card list reveal">
+  <li>Le modèle n'a été testé sur aucun patient extérieur à ce jeu de données.</li>
+  <li>Un résultat « probablement bénin » n'exclut pas un cancer.</li>
+  <li>Les cancers de petite taille sont plus souvent manqués que les grands.</li>
+  <li>L'équité selon l'âge ou l'origine n'a pas pu être testée : ces informations sont absentes des données.</li>
+  <li>Les mesures saisies ne sont pas enregistrées.</li>
+</ul>
+{% endblock %}
