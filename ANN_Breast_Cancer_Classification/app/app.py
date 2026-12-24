@@ -36,6 +36,30 @@ MEASURES = [
 GROUPS = [("1", "Moyenne"), ("2", "Erreur standard"), ("3", "Valeur extrême")]
 LABELS = {m + g: f"{ml} ({gl.lower()})" for m, ml in MEASURES for g, gl in GROUPS}
 
+REPOSITORY = "https://github.com/khadija-bessais/Esprit-ProjetMLA-4DASI15-2627-TheMentalists"
+PIPELINE_BRANCH = "feature/mlops-pipeline"   # mettre "main" une fois la branche fusionnée
+PIPELINE = {"url": f"{REPOSITORY}/tree/{PIPELINE_BRANCH}/mlops_pipeline"}
+PIPELINE_STEPS = [   # titre, description, dessin de l'icône
+    ("Données", "569 patients, UCI", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>'),
+    ("Contrôle", "Format et valeurs", '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4M8.5 11l2 2 3.5-4"/>'),
+    ("Entraînement", "Réseau de neurones", '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="12" r="2"/><path d="m7 8 10 3.4M7 16l10-3.4"/>'),
+    ("Évaluation", "114 patients de test", '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'),
+    ("Qualité", "Accepté ou refusé", '<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'),
+    ("API", "FastAPI et Docker", '<path d="m9 8-4 4 4 4M15 8l4 4-4 4"/>'),
+]
+PIPELINE_START = [   # titre, remarque, commandes
+    ("Télécharger le projet", "À faire une seule fois.",
+     [f"git clone -b {PIPELINE_BRANCH} {REPOSITORY}.git C:\\projets\\pipeline", "cd C:\\projets\\pipeline\\mlops_pipeline"]),
+    ("Installer", "À faire une seule fois. L'installation peut prendre plusieurs minutes.",
+     ["python -m venv venv", "venv\\Scripts\\python -m pip install -r requirements-dev.txt"]),
+    ("Lancer le pipeline complet", "Le résultat attendu à la fin : modèle accepté.",
+     ["venv\\Scripts\\python main.py --step all"]),
+    ("Ouvrir l'API", 'Puis aller sur <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">127.0.0.1:8000/docs</a>. Ce lien marche seulement quand l\'API est lancée. Ctrl + C pour arrêter.',
+     ["venv\\Scripts\\python -m uvicorn app:app --port 8000"]),
+    ("Voir l'historique des entraînements", 'Arrêter d\'abord l\'API avec Ctrl + C, lancer la commande, puis aller sur <a href="http://127.0.0.1:5001" target="_blank" rel="noopener">127.0.0.1:5001</a> (MLflow). Ce lien marche seulement quand MLflow est lancé.',
+     ["venv\\Scripts\\python -m mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001"]),
+]
+
 ZONES = {
     "benign": {"title": "Probablement bénin", "text": "La probabilité est sous le seuil bas."},
     "uncertain": {"title": "Cas incertain", "text": "La probabilité est entre les deux seuils : avis d'un clinicien nécessaire."},
@@ -113,6 +137,15 @@ def create_app(log_path=LOG_PATH):
     low, high = meta["thresholds"]["low"], meta["thresholds"]["high"]
     explainer = ShapleyExplainer(model, pd.read_csv(MODEL_DIR / "background.csv")[names])
     log = PredictionLog(log_path)
+
+    # Poids réels du réseau pour la vue 3D ; un poids positif pousse vers « malin »
+    to_hidden, to_output = model.named_steps["ann"].coefs_
+    order = [names.index(m + g) for g, _ in GROUPS for m, _ in MEASURES]
+    network = {
+        "labels": [LABELS[names[i]] for i in order],
+        "paths": (to_hidden * to_output.ravel())[order].round(4).tolist(),
+        "outputs": to_output.ravel().round(4).tolist(),
+    }
 
     def predict(rows):
         probabilities = model.predict_proba(pd.DataFrame(rows, columns=names))[:, 1]
@@ -248,7 +281,11 @@ def create_app(log_path=LOG_PATH):
 
     @app.get("/modele")
     def about():
-        return render_template("model.html")
+        return render_template("model.html", network=network)
+
+    @app.get("/pipeline")
+    def pipeline():
+        return render_template("pipeline.html", pipeline=PIPELINE, steps=PIPELINE_STEPS, start=PIPELINE_START)
 
     @app.errorhandler(413)
     def too_large(_):

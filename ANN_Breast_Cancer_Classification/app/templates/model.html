@@ -3,6 +3,12 @@
 {% block content %}
 <h1 class="reveal">Le modèle</h1>
 <p class="lead reveal">Un réseau de neurones à une couche cachée, entraîné sur {{ meta.n_samples }} patients du jeu Breast Cancer Wisconsin (Diagnostic).</p>
+<figure class="net reveal">
+  <canvas id="network" role="img" aria-label="Réseau de neurones en 3D : 30 mesures, {{ network.outputs|length }} neurones cachés et une sortie"></canvas>
+  <p id="net-label" class="net-label" aria-hidden="true"></p>
+  <figcaption>Le réseau réel : 30 mesures, {{ network.outputs|length }} neurones cachés, une probabilité. Plus une liaison est marquée, plus elle compte. <span class="key rose">Rose</span> : une valeur élevée pousse vers malin. <span class="key green">Vert</span> : vers bénin. Les liaisons les plus fortes sont toutes roses. Faites glisser pour tourner, survolez un point pour voir son nom.</figcaption>
+</figure>
+<script type="application/json" id="network-data">{{ network|tojson }}</script>
 <h2 class="reveal">Performances en validation croisée</h2>
 <p>Moyenne et écart-type sur 25 tests, avec un seuil unique de 50 %.</p>
 <ul class="metrics">
