@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Fichier CSV{% endblock %}
+{% block content %}
+<h1 class="reveal">Analyser un fichier CSV</h1>
+<p class="lead reveal">Une ligne par patient, avec les 30 colonnes de mesures. <a href="{{ url_for('example_csv') }}" download>Télécharger un fichier d'exemple</a></p>
+{% if error %}<div class="notice error reveal" role="alert">{{ error }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="upload reveal">
+  <label class="drop" for="fichier">
+    <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6h16l10 10v26H12z"/><path d="M28 6v10h10"/><g class="arrow"><path d="M25 36V23"/><path d="m19 28 6-6 6 6"/></g></svg>
+    <strong>Déposez un fichier CSV ou cliquez pour le choisir</strong>
+    <span class="file-name">Aucun fichier choisi</span>
+    <small>2 Mo et 1000 lignes au maximum</small>
+    <input type="file" id="fichier" name="fichier" accept=".csv,text/csv">
+  </label>
+  <button type="submit" data-busy>Analyser le fichier</button>
+</form>
+{% if rows %}
+<h2 class="reveal">{{ rows|length }} ligne(s) lue(s)</h2>
+<ul class="counts">
+  {% for key, z in zones.items() %}<li class="card tilt reveal {{ key }}"><strong>{{ counts[key] }}</strong> {{ z.title|lower }}</li>{% endfor %}
+  {% if invalid %}<li class="card tilt reveal"><strong>{{ invalid }}</strong> ligne(s) invalide(s)</li>{% endif %}
+</ul>
+<div class="card scroll reveal">
+<table class="results">
+  <thead><tr><th scope="col">Ligne</th><th scope="col">Résultat</th><th scope="col" class="num">Probabilité</th><th scope="col">Remarque</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.number }}</td>
+      {% if r.result %}
+      <td><span class="tag {{ r.result.zone }}">{{ r.result.label }}</span></td>
+      <td class="num">{{ r.result.probability|pct }}</td>
+      <td>{% if r.warnings %}{{ r.warnings }} valeur(s) hors plage{% endif %}</td>
+      {% else %}
+      <td>Non analysé</td><td class="num">–</td><td>{{ r.error }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

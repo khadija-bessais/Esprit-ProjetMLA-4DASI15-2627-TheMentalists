@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Classement des tumeurs du sein{% endblock %}</title>
+  <script>
+    (function (r) {
+      var saved = null;
+      try { saved = localStorage.getItem('motion'); } catch (e) {}
+      r.dataset.motion = saved || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on');
+      r.classList.add('js');
+      addEventListener('pagereveal', function (e) {
+        var t = e.viewTransition;
+        if (!t) return;
+        ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) { t[k].catch(function () {}); });
+        if (r.dataset.motion === 'off') t.skipTransition();
+      });
+      setTimeout(function () { if (!window.uiReady) r.classList.remove('js'); }, 3000);
+    })(document.documentElement);
+  </script>
+  <style>@view-transition { navigation: auto; }</style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script type="module" src="{{ url_for('static', filename='ui.js') }}"></script>
+</head>
+<body>
+  <div class="scenery" aria-hidden="true"><canvas id="backdrop"></canvas></div>
+  <div class="progress" aria-hidden="true"></div>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="{{ url_for('index') }}">Classement des tumeurs du sein</a>
+      <nav>
+        {% for endpoint, text in [('index', 'Un patient'), ('batch', 'Fichier CSV'), ('journal', 'Journal'), ('about', 'Le modèle')] %}
+        <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint or (endpoint == 'index' and request.endpoint == 'predict_form') %} aria-current="page"{% endif %}>{{ text }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">{% block content %}{% endblock %}</main>
+  <footer class="wrap">
+    <span>Projet étudiant Esprit, équipe TheMentalists. Outil pédagogique : il ne remplace pas un diagnostic médical.</span>
+    <button type="button" id="motion" class="link" hidden></button>
+  </footer>
+</body>
+</html>

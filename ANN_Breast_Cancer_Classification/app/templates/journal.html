@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Journal{% endblock %}
+{% block content %}
+<h1 class="reveal">Journal des analyses</h1>
+<p class="lead reveal">Chaque analyse garde sa date, son résultat et la version du modèle. Les mesures du patient ne sont pas enregistrées.</p>
+{% if rows %}
+<p>{{ total }} analyse(s) enregistrée(s){% if total > rows|length %}, les {{ rows|length }} plus récentes sont affichées{% endif %}.</p>
+<div class="card scroll reveal">
+<table class="results">
+  <thead><tr><th scope="col">Date</th><th scope="col">Origine</th><th scope="col">Résultat</th><th scope="col" class="num">Probabilité</th><th scope="col" class="num">Hors plage</th><th scope="col">Modèle</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.date|replace('T', ' ') }}</td>
+      <td>{{ r.source }}</td>
+      <td><span class="tag {{ r.zone }}">{{ zones[r.zone].title }}</span></td>
+      <td class="num">{{ (r.probability|float)|pct }}</td>
+      <td class="num">{{ r.out_of_range }}</td>
+      <td><code>{{ r.model }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Aucune analyse pour le moment. <a href="{{ url_for('index') }}">Analyser un patient</a></p>
+{% endif %}
+{% endblock %}
