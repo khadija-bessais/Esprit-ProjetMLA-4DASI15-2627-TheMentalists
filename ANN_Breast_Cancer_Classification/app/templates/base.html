@@ -30,13 +30,14 @@
     <div class="wrap bar">
       <a class="brand" href="{{ url_for('index') }}">Classement des tumeurs du sein</a>
       <nav>
-        {% for endpoint, text in [('index', 'Un patient'), ('batch', 'Fichier CSV'), ('journal', 'Journal'), ('about', 'Le modèle')] %}
+        {% for endpoint, text in [('index', 'Un patient'), ('batch', 'Fichier CSV'), ('journal', 'Journal'), ('about', 'Le modèle'), ('pipeline', 'Pipeline')] %}
         <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint or (endpoint == 'index' and request.endpoint == 'predict_form') %} aria-current="page"{% endif %}>{{ text }}</a>
         {% endfor %}
       </nav>
     </div>
   </header>
   <main class="wrap">{% block content %}{% endblock %}</main>
+  {% block team %}<div class="team wrap reveal"><canvas id="morph" aria-hidden="true"></canvas><p class="mark3d">TheMentalists</p></div>{% endblock %}
   <footer class="wrap">
     <span>Projet étudiant Esprit, équipe TheMentalists. Outil pédagogique : il ne remplace pas un diagnostic médical.</span>
     <button type="button" id="motion" class="link" hidden></button>

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% block team %}{% if result %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
+{% if not result %}<div class="team top"><canvas id="dna" aria-hidden="true"></canvas><p class="mark3d">TheMentalists</p></div>{% endif %}
 <section class="hero">
   <div class="hero-text">
     <h1 class="reveal">Analyser un patient</h1>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Le pipeline{% endblock %}
+{% block content %}
+<h1 class="reveal">Le pipeline MLOps</h1>
+<p class="lead reveal">Il réentraîne le modèle à partir des données brutes, le contrôle, puis le met à disposition par une API.</p>
+<ol class="pipe reveal">
+  {% for title, text, path in steps %}
+  <li style="--i: {{ loop.index0 }}">
+    <div class="stage" aria-hidden="true"><div class="cube">
+      <i class="f1"><svg viewBox="0 0 24 24">{{ path|safe }}</svg></i><i class="f2"></i><i class="f3"><svg viewBox="0 0 24 24">{{ path|safe }}</svg></i><i class="f4"></i><i class="f5"></i><i class="f6"></i>
+    </div></div>
+    <div><strong>{{ title }}</strong><small>{{ text }}</small></div>
+  </li>
+  {% endfor %}
+</ol>
+<p class="reveal"><a class="btn" href="{{ pipeline.url }}" target="_blank" rel="noopener">Voir le pipeline sur GitHub</a></p>
+
+<h2 class="reveal">Démarrer le pipeline</h2>
+<p>Il faut Git et Python 3.10. Copiez chaque commande dans PowerShell, dans l'ordre et dans la même fenêtre.</p>
+<ol class="steps">
+  {% for title, note, commands in start %}
+  <li class="card reveal">
+    <h3>{{ title }}</h3>
+    {% for command in commands %}<div class="command"><code>{{ command }}</code><button type="button" class="copy" hidden>Copier</button></div>{% endfor %}
+    {% if note %}<p class="legend">{{ note|safe }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+<p id="copied" class="sr" role="status"></p>
+
+<h2 class="reveal">À savoir</h2>
+<ul class="card list reveal">
+  <li>Le pipeline s'arrête en erreur si l'exactitude est sous 93 % ou la sensibilité sous 88 %.</li>
+  <li>Il est indépendant de cette application : son modèle est entraîné sur 80 % des patients, celui utilisé ici sur les {{ meta.n_samples }}. Leurs résultats peuvent donc différer légèrement.</li>
+  <li>À chaque modification du pipeline, GitHub Actions relance les tests, l'entraînement et la construction de l'image Docker.</li>
+</ul>
+{% endblock %}

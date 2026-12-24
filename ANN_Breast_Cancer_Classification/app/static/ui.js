@@ -1,4 +1,5 @@
 import { CellScene } from './cell3d.js';
+import { extrude, network } from './depth.js';
 
 const root = document.documentElement;
 const $ = (s, el = document) => el.querySelector(s);
@@ -206,6 +207,63 @@ make('#cell', { detail: 5 }, (scene, canvas) => {
     scene.draw({ ...pose, ...shown, core: VIOLET, edge: LILAC, rim: RIMS[canvas.dataset.zone] ?? LILAC });
     scene.draw({ ...pose, scale: 1.72, lump: 0.05, seed: 9, core: EOSIN, edge: EOSIN, shell: true });
   };
+});
+
+$$('.mark3d').forEach(extrude);
+
+const netCanvas = $('#network');
+if (netCanvas) {
+  const label = $('#net-label');
+  const entry = { visible: true, render: network(netCanvas, JSON.parse($('#network-data').textContent), {
+    motion, pointer, onHover: (text) => { if (label.textContent !== (text ?? '')) label.textContent = text ?? ''; },
+  }) };
+  new IntersectionObserver(([e]) => { entry.visible = e.isIntersecting; wake(); }).observe(netCanvas);
+  netCanvas.addEventListener('pointermove', wake);
+  netCanvas.addEventListener('pointerleave', wake);
+  scenes.push(entry);
+}
+
+/* ---------- Scènes Three.js : chargées seulement si la page en contient ---------- */
+const THREE_SCENES = {
+  '#dna': (lib, canvas) => lib.dna(canvas, { pointer }),
+  '#morph': (lib, canvas) => lib.morph(canvas, { pointer }),
+  '#timeline': (lib, canvas) => {
+    const label = $('#time-label');
+    canvas.addEventListener('pointermove', wake);
+    canvas.addEventListener('pointerleave', wake);
+    return lib.timeline(canvas, {
+      pointer, motion, data: JSON.parse($('#timeline-data').textContent),
+      onHover: (row) => {
+        const text = row ? `${row.date.replace('T', ' ')} : ${(row.probability * 100).toFixed(1).replace('.', ',')} %` : '';
+        if (label.textContent !== text) label.textContent = text;
+      },
+    });
+  },
+};
+const wanted = Object.keys(THREE_SCENES).filter((s) => $(s));
+if (wanted.length) import('./scenes3.js').then((lib) => {
+  for (const selector of wanted) {
+    const canvas = $(selector);
+    try {
+      const entry = { visible: true, render: THREE_SCENES[selector](lib, canvas) };
+      new IntersectionObserver(([e]) => { entry.visible = e.isIntersecting; wake(); }).observe(canvas);
+      canvas.addEventListener('webglcontextlost', () => { entry.visible = false; canvas.hidden = true; });
+      scenes.push(entry);
+      canvas.classList.add('ready');
+    } catch { canvas.parentElement.classList.add('no-3d'); }
+  }
+  wake();
+}).catch(() => wanted.forEach((s) => $(s).parentElement.classList.add('no-3d')));
+
+/* ---------- Copie des commandes ---------- */
+if (navigator.clipboard) $$('.copy').forEach((button) => {
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); } catch { return; }
+    button.textContent = 'Copié';
+    $('#copied').textContent = 'Commande copiée';
+    setTimeout(() => { button.textContent = 'Copier'; $('#copied').textContent = ''; }, 1600);
+  });
 });
 
 let frame = 0, last = 0, clock = 0;

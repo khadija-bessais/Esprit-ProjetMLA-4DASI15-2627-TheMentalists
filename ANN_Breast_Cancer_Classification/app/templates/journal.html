@@ -5,6 +5,12 @@
 <p class="lead reveal">Chaque analyse garde sa date, son résultat et la version du modèle. Les mesures du patient ne sont pas enregistrées.</p>
 {% if rows %}
 <p>{{ total }} analyse(s) enregistrée(s){% if total > rows|length %}, les {{ rows|length }} plus récentes sont affichées{% endif %}.</p>
+<figure class="time reveal">
+  <canvas id="timeline" role="img" aria-label="Les mêmes analyses en 3D ; le tableau ci-dessous donne toutes les valeurs"></canvas>
+  <p id="time-label" class="net-label" aria-hidden="true"></p>
+  <figcaption>Une bille par analyse, de la plus ancienne à gauche à la plus récente à droite. Plus elle est haute, plus la probabilité de malignité est grande. Les deux plateaux colorés sont les seuils du modèle. Survolez une bille pour voir sa valeur.</figcaption>
+</figure>
+<script type="application/json" id="timeline-data">{{ {'rows': rows, 'low': low, 'high': high}|tojson }}</script>
 <div class="card scroll reveal">
 <table class="results">
   <thead><tr><th scope="col">Date</th><th scope="col">Origine</th><th scope="col">Résultat</th><th scope="col" class="num">Probabilité</th><th scope="col" class="num">Hors plage</th><th scope="col">Modèle</th></tr></thead>

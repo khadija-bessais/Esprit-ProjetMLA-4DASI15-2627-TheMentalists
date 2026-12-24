@@ -28,9 +28,20 @@ class AppTest(unittest.TestCase):
         return self.client.post("/lot", data={"fichier": (io.BytesIO(text.encode()), "p.csv")})
 
     def test_pages(self):
-        for url in ["/", "/lot", "/modele", "/journal", "/?exemple=benign"]:
+        for url in ["/", "/lot", "/modele", "/journal", "/pipeline", "/?exemple=benign"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.assertEqual(self.client.get("/?exemple=inconnu").status_code, 404)
+
+    def test_pipeline_page_gives_link_and_commands(self):
+        text = self.client.get("/pipeline").text
+        self.assertIn("/mlops_pipeline\"", text)
+        self.assertIn("main.py --step all", text)
+        self.assertIn(r"cd C:\projets\pipeline\mlops_pipeline", text)
+
+    def test_network_view_uses_the_real_weights(self):
+        text = self.client.get("/modele").text
+        data = json.loads(text.split('id="network-data">')[1].split("</script>")[0])
+        self.assertEqual((len(data["labels"]), len(data["paths"]), len(data["paths"][0])), (30, 30, len(data["outputs"])))
 
     def test_examples_fall_in_their_zone(self):
         for zone, values in EXAMPLES.items():
