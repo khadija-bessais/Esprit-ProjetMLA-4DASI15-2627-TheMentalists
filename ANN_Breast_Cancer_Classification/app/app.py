@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import math
+import mimetypes
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +14,9 @@ import pandas as pd
 from flask import Flask, Response, abort, jsonify, render_template, request
 
 from explain import ShapleyExplainer
+
+# Certains PC Windows déclarent les .js en « text/plain » : le navigateur bloque alors les animations
+mimetypes.add_type("text/javascript", ".js")
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 LOG_PATH = Path(__file__).resolve().parent / "logs" / "predictions.csv"
